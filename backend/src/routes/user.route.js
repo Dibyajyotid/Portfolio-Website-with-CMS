@@ -1,8 +1,11 @@
 import express from "express";
-import { getUserProfile } from "../controllers/user.controller.js";
+import { getUserProfile, updateAbout } from "../controllers/user.controller.js";
+import { protectRoute } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
 router.get("/profile", getUserProfile);
+
+router.post("/profile", protectRoute, updateAbout)
 
 export default router;

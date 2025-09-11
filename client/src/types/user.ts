@@ -28,11 +28,37 @@ export type UserResponse = {
   user: User;
   projects: any[];
   blogs: any[];
-}
+};
 
 export type UserContextType = {
   user: User | null;
   projects: any[];
   blogs: any[];
   loading: boolean;
-}
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
+  updateUserField: <K extends keyof User>(
+    field: K,
+    value: User[K]
+  ) => Promise<boolean>;
+  updateAvatar: (avatarData: string) => Promise<boolean>;
+};
+
+export type EditableFields = Pick<
+  User,
+  "heading" | "about" | "phoneNumber" | "linkedin" | "github"
+>;
+
+export type Project = {
+  _id: string;
+  title: string;
+  description: string;
+  coverImage: string;
+  tags: string[];
+  liveLink: string;
+  sourceCodeLink: string;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+};
+

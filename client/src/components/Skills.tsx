@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
+import { Skill } from "@/types/user";
 
 const iconMap: Record<string, React.ReactNode> = {
   "Frontend Development": <Layout className="h-10 w-10 text-primary" />,
@@ -25,7 +26,7 @@ const iconMap: Record<string, React.ReactNode> = {
 };
 
 export default function Skills() {
-  const [skills, setSkills] = useState<any[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const { user, loading } = useUser();
 
   useEffect(() => {
