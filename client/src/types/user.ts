@@ -6,15 +6,31 @@ export type Skill = {
   _id: string;
 };
 
+export type Experience = {
+  _id: string;
+  type: "internship" | "full-time-job";
+  organization: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string | null;
+  isCurrentlyWorking: boolean;
+};
+
+export type ProfilePicture = {
+  url: string;
+  public_id: string;
+};
+
 export type User = {
   _id: string;
   fullName: string;
   email: string;
   heading: string;
   about: string;
-  profilePicture: string;
+  profilePicture: ProfilePicture;
   phoneNumber: number;
-  experience: number;
+  experience: Experience[];
   skills: Skill[];
   linkedin: string;
   github: string;
@@ -36,11 +52,21 @@ export type UserContextType = {
   blogs: any[];
   loading: boolean;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
+
+  // User profile management functions
   updateUserField: <K extends keyof User>(
     field: K,
     value: User[K]
   ) => Promise<boolean>;
   updateAvatar: (avatarData: string) => Promise<boolean>;
+
+  // Experience management functions
+  addExperience: (experienceData: Partial<Experience>) => Promise<boolean>;
+  deleteExperience: (expId: string) => Promise<void>;
+
+  // Skills management functions
+  addSkill: (skillData: Partial<Skill>) => Promise<boolean>;
+  deleteSkill: (skillId: string) => Promise<void>;
 
   // Project management functions
   addProject: (projectData: Partial<Project>) => Promise<boolean>;
@@ -50,6 +76,15 @@ export type UserContextType = {
     value: Project[K]
   ) => Promise<boolean>;
   deleteProject: (projectId: string) => Promise<void>;
+
+  // Blog management functions
+  addBlog: (blogData: Partial<Blog>) => Promise<boolean>;
+  updateBlogField: <K extends keyof Blog>(
+    blogId: string,
+    field: K,
+    value: Blog[K]
+  ) => Promise<boolean>;
+  deleteBlog: (blogId: string) => Promise<void>;
 };
 
 export type EditableFields = Pick<
@@ -61,11 +96,32 @@ export type Project = {
   _id: string;
   title: string;
   description: string;
-  coverImage: string;
+  coverImage: {
+    url: string;
+    public_id: string;
+  };
   tags: string[];
   liveLink: string;
   sourceCodeLink: string;
   userId: string;
+  createdAt: string;
+  updatedAt: string;
+  __v: number;
+};
+
+export type Blog = {
+  _id: string;
+  title: string;
+  content: string;
+  coverImage: {
+    url: string;
+    public_id: string;
+  };
+  tags: string[];
+  author: string;
+  slug: string;
+  views: number;
+  likes: number;
   createdAt: string;
   updatedAt: string;
   __v: number;
