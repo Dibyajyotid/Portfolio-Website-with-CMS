@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     try {
       const res = await fetch(
-        "http://localhost:5000/api/user/auth/check-auth",
+        "https://portfolio-website-with-cms.onrender.com/api/user/auth/check-auth",
         {
           method: "GET",
           headers: { Authorization: `Bearer ${token}` },
@@ -61,11 +61,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // 🔹 Login
   const login = async (email: string, password: string) => {
     try {
-      const res = await fetch("http://localhost:5000/api/user/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const res = await fetch(
+        "https://portfolio-website-with-cms.onrender.com/api/user/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        }
+      );
 
       const data = await res.json();
       if (data.success && data.user) {
@@ -82,10 +85,31 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   // 🔹 Logout
-  const logout = () => {
-    setAuthUser(null);
-    localStorage.removeItem("authUser");
-    localStorage.removeItem("token");
+  const logout = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      await fetch(
+        "https://portfolio-website-with-cms.onrender.com/api/user/auth/logout",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: "include", // if you're using cookies
+        }
+      );
+
+      localStorage.removeItem("authUser");
+      localStorage.removeItem("token");
+      setAuthUser(null);
+    } catch (error) {
+      console.error("Logout error:", error);
+      // still clear local state even if backend fails
+      localStorage.removeItem("authUser");
+      localStorage.removeItem("token");
+      setAuthUser(null);
+    }
   };
 
   return (

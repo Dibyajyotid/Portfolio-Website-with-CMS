@@ -33,9 +33,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (authLoading) return;
     const fetchUserData = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/user/profile", {
-          cache: "no-store", // ensure fresh data
-        });
+        const res = await fetch(
+          "https://portfolio-website-with-cms.onrender.com/api/user/profile",
+          {
+            cache: "no-store", // ensure fresh data
+          }
+        );
         const data = await res.json();
         if (data.success) {
           setUser(data.user);
@@ -60,7 +63,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return false;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/user/update/${field}`,
+        `https://portfolio-website-with-cms.onrender.com/api/user/update/${field}`,
         {
           method: "PUT",
           headers: {
@@ -88,7 +91,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return false;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/user/update/profilePicture`,
+        `https://portfolio-website-with-cms.onrender.com/api/user/update/profilePicture`,
         {
           method: "PUT",
           headers: {
@@ -121,7 +124,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     try {
       const res = await fetch(
-        `http://localhost:5000/api/projects/update/${projectId}/${field}`,
+        `https://portfolio-website-with-cms.onrender.com/api/projects/update/${projectId}/${field}`,
         {
           method: "PUT",
           headers: {
@@ -151,14 +154,17 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return false;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/projects`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(project),
-      });
+      const res = await fetch(
+        `https://portfolio-website-with-cms.onrender.com/api/projects`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(project),
+        }
+      );
 
       const data = await res.json();
       if (data.success) {
@@ -177,7 +183,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/projects/${projectId}`,
+        `https://portfolio-website-with-cms.onrender.com/api/projects/${projectId}`,
         {
           method: "DELETE",
           headers: {
@@ -199,14 +205,17 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const addBlog = async (blog: NewBlog): Promise<boolean> => {
     if (!token) return false;
     try {
-      const res = await fetch(`http://localhost:5000/api/blogs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(blog),
-      });
+      const res = await fetch(
+        `https://portfolio-website-with-cms.onrender.com/api/blogs`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(blog),
+        }
+      );
       const data = await res.json();
       if (data.success) {
         setBlogs((prev) => [...prev, data.blog]);
@@ -227,7 +236,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return false;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/blogs/update/${blogId}/${field}`,
+        `https://portfolio-website-with-cms.onrender.com/api/blogs/update/${blogId}/${field}`,
         {
           method: "PUT",
           headers: {
@@ -254,10 +263,13 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const deleteBlog = async (blogId: string): Promise<void> => {
     if (!token) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/blogs/${blogId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(
+        `https://portfolio-website-with-cms.onrender.com/api/blogs/${blogId}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
       const data = await res.json();
       if (data.success)
         setBlogs((prev) => prev.filter((b) => b._id !== blogId));
@@ -273,14 +285,17 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   ): Promise<boolean> => {
     if (!token) return false;
     try {
-      const res = await fetch(`http://localhost:5000/api/user/experience`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(experience),
-      });
+      const res = await fetch(
+        `https://portfolio-website-with-cms.onrender.com/api/user/experience`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(experience),
+        }
+      );
       const data = await res.json();
       if (data.success && user) {
         setUser({ ...user, experience: data.user.experience });
@@ -297,7 +312,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/user/experience/${expId}`,
+        `https://portfolio-website-with-cms.onrender.com/api/user/experience/${expId}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
@@ -317,14 +332,17 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const addSkill = async (skillData: NewSkill): Promise<boolean> => {
     if (!token) return false;
     try {
-      const res = await fetch(`http://localhost:5000/api/user/skills`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(skillData),
-      });
+      const res = await fetch(
+        `https://portfolio-website-with-cms.onrender.com/api/user/skills`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(skillData),
+        }
+      );
       const data = await res.json();
       if (data.success && user) {
         setUser({ ...user, skills: data.user.skills });
@@ -341,7 +359,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     if (!token) return;
     try {
       const res = await fetch(
-        `http://localhost:5000/api/user/skills/${skillId}`,
+        `https://portfolio-website-with-cms.onrender.com/api/user/skills/${skillId}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
