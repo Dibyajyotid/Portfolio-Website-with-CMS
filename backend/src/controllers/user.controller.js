@@ -1,23 +1,19 @@
-import Blog from "../models/blog.model.js";
-import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
+import Project from "../models/project.model.js";
+import Blog from "../models/blog.model.js";
 import cloudinary from "../lib/cloudinary.js";
 
-// get user profile
+// Get user profile along with projects and blogs
 export const getUserProfile = async (req, res) => {
   try {
-    //fetching the first user that is me from the database
-    const user = await User.findOne().select("-password"); // hide the password field
+    const user = await User.findOne().select("-password"); // hide password
+    if (!user) return res.status(404).json({ message: "User not found" });
+
     const projects = await Project.find({ userId: user._id }).sort({
       createdAt: -1,
-    }); // fetch all user projects and sort by creation date
-    const blogs = await Blog.find({ author: user._id }).sort({ createdAt: -1 }); // fetch all user blogs and sort by creation date
+    });
+    const blogs = await Blog.find({ author: user._id }).sort({ createdAt: -1 });
 
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    // prevent browser from caching
     res.setHeader(
       "Cache-Control",
       "no-store, no-cache, must-revalidate, proxy-revalidate"
@@ -25,169 +21,210 @@ export const getUserProfile = async (req, res) => {
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
 
-    res.status(200).json({
-      success: true,
-      user,
-      projects,
-      blogs,
-    });
+    res.status(200).json({ success: true, user, projects, blogs });
   } catch (error) {
-    console.log("Error in get user profile:", error.message);
+    console.error("Error in getUserProfile:", error.message);
     res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
 
-// update avatar
-export const updateAvatar = async (req, res) => {
+// Generic update user field
+// Update a single user field (excluding arrays like skills and experience)
+export const updateUserField = async (req, res) => {
+  try {
+    const { field } = req.params;
+    const value = req.body[field];
+    const userId = req.user._id;
+
+    // List of allowed fields to update
+    const allowedFields = [
+      "heading",
+      "about",
+      "phoneNumber",
+      "linkedin",
+      "github",
+    ];
+
+    if (!allowedFields.includes(field)) {
+      return res.status(400).json({
+        success: false,
+        message: `Field "${field}" cannot be updated via this route.`,
+      });
+    }
+
+    if (value === undefined || value === null) {
+      return res
+        .status(400)
+        .json({ message: `Value for "${field}" is required` });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: { [field]: value } },
+      { new: true }
+    ).select("-password");
+
+    res.status(200).json({
+      success: true,
+      message: `${field} updated successfully`,
+      user: updatedUser,
+    });
+  } catch (err) {
+    console.error("Error updating user field:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Update profile picture
+export const updateProfilePicture = async (req, res) => {
   try {
     const { profilePicture } = req.body;
     const userId = req.user._id;
 
-    if (!profilePicture)
-      return res.status(400).json({ message: "Avatar is required" });
+    if (!profilePicture) {
+      return res.status(400).json({ message: "Profile picture is required" });
+    }
 
+    // Fetch the user to delete old avatar if exists
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Delete old profile picture from Cloudinary
+    if (user.profilePicture?.public_id) {
+      await cloudinary.uploader.destroy(user.profilePicture.public_id);
+    }
+
+    // Upload new profile picture
     const uploadResponse = await cloudinary.uploader.upload(profilePicture, {
-      folder: "portifolio_with_CMS/users/profilePictures",
+      folder: "portfolio_with_CMS/users/profilePictures",
     });
+
+    // Update user with new profile picture
+    user.profilePicture = {
+      url: uploadResponse.secure_url,
+      public_id: uploadResponse.public_id,
+    };
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Profile picture updated successfully",
+      user: user,
+    });
+  } catch (err) {
+    console.error("Error updating avatar:", err);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+// Add a new experience entry
+export const addExperience = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const experienceEntry = req.body; // should include type, organization, title, etc.
+
+    if (
+      !experienceEntry ||
+      !experienceEntry.type ||
+      !experienceEntry.organization
+    ) {
+      return res
+        .status(400)
+        .json({ message: "Experience type and organization are required" });
+    }
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { profilePicture: uploadResponse.secure_url },
+      { $push: { experience: experienceEntry } },
       { new: true }
     );
 
     res.status(200).json({
       success: true,
-      message: "Profile picture updated",
-      updatedUser,
+      message: "Experience added successfully",
+      user: updatedUser,
     });
-  } catch (error) {
-    console.log("Error in update profile:", error.message);
+  } catch (err) {
+    console.error("Error adding experience:", err);
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
-//update heading
-export const updateHeading = async (req, res) => {
+// Delete an experience entry
+export const deleteExperience = async (req, res) => {
   try {
-    const { heading } = req.body;
     const userId = req.user._id;
-    if (!heading)
-      return res.status(400).json({ message: "Heading is required" });
+    const { expId } = req.params; // experience entry _id
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: { heading } },
+      { $pull: { experience: { _id: expId } } },
       { new: true }
     );
 
-    res.json(updatedUser);
+    res.status(200).json({
+      success: true,
+      message: "Experience removed successfully",
+      user: updatedUser,
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("Error deleting experience:", err);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
-//update about
-export const updateAbout = async (req, res) => {
+// Add a new skill
+export const addSkill = async (req, res) => {
   try {
-    const { about } = req.body;
     const userId = req.user._id;
-    if (!about) return res.status(400).json({ message: "About is required" });
+    const skill = req.body; // { title, description, technologies }
+
+    if (!skill || !skill.title || !skill.description) {
+      return res
+        .status(400)
+        .json({ message: "Skill title and description are required" });
+    }
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: { about } },
+      { $push: { skills: skill } },
       { new: true }
     );
 
-    res.json(updatedUser);
+    res.status(200).json({
+      success: true,
+      message: "Skill added successfully",
+      user: updatedUser,
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("Error adding skill:", err);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
-//update experience
-export const updateExperience = async (req, res) => {
+// Delete a skill
+export const deleteSkill = async (req, res) => {
   try {
-    const { experience } = req.body;
     const userId = req.user._id;
-    if (experience == null)
-      return res.status(400).json({ message: "Experience is required" });
+    const { skillId } = req.params;
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: { experience } },
+      { $pull: { skills: { _id: skillId } } },
       { new: true }
     );
 
-    res.json(updatedUser);
+    res.status(200).json({
+      success: true,
+      message: "Skill removed successfully",
+      user: updatedUser,
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-//update phone number
-export const updatePhoneNumber = async (req, res) => {
-  try {
-    const { phoneNumber } = req.body;
-    const userId = req.user._id;
-    if (!phoneNumber)
-      return res.status(400).json({ message: "Phone number is required" });
-
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { $set: { phoneNumber } },
-      { new: true }
-    );
-
-    res.json(updatedUser);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-//update linkedin
-export const updateLinkedIn = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    const { linkedin } = req.body;
-    if (!linkedin)
-      return res.status(400).json({ message: "LinkedIn URL is required" });
-
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { $set: { linkedin } },
-      { new: true }
-    );
-
-    res.json(updatedUser);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-//update github
-export const updateGitHub = async (req, res) => {
-  try {
-    const userId = req.user._id;
-    const { github } = req.body;
-    if (!github)
-      return res.status(400).json({ message: "GitHub URL is required" });
-
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { $set: { github } },
-      { new: true }
-    );
-
-    res.json(updatedUser);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
+    console.error("Error deleting skill:", err);
+    res.status(500).json({ message: "Internal server error" });
   }
 };

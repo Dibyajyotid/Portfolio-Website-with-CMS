@@ -45,10 +45,20 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
-    experience: {
-      type: Number,
-      default: 0,
-    },
+    experience: [
+      {
+        type: {
+          type: String,
+          enum: ["internship", "full-time-job"],
+        },
+        organization: String,
+        title: String,
+        description: String,
+        startDate: Date,
+        endDate: Date,
+        isCurrentlyWorking: Boolean,
+      },
+    ],
 
     skills: [
       {

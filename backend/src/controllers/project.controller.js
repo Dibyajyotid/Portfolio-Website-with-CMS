@@ -50,38 +50,38 @@ export const createProject = async (req, res) => {
 };
 
 // Update a single field of a project
+// Update a single field of a project
 export const updateProjectField = async (req, res) => {
   const { projectId, field } = req.params;
   const value = req.body[field];
 
   try {
-    const project = await Project.findOne({
-      _id: projectId,
-      userId: req.user._id,
-    });
-
-    if (!project) {
-      return res.status(404).json({
-        success: false,
-        message: "Project not found or not authorized",
-      });
-    }
-
-    // Special handling for coverImage
+    // Handle coverImage separately
     if (field === "coverImage") {
-      if (!value) {
-        return res.status(400).json({
+      const project = await Project.findOne({
+        _id: projectId,
+        userId: req.user._id,
+      });
+
+      if (!project) {
+        return res.status(404).json({
           success: false,
-          message: "Cover image is required",
+          message: "Project not found or not authorized",
         });
       }
 
-      // Delete old cover image if it exists
+      if (!value) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Cover image is required" });
+      }
+
+      // Delete old cover image if exists
       if (project.coverImage?.public_id) {
         await cloudinary.uploader.destroy(project.coverImage.public_id);
       }
 
-      // Upload new cover image
+      // Upload new image
       const uploadResponse = await cloudinary.uploader.upload(value, {
         folder: "portifolio_with_CMS/users/projects/coverImages",
       });
@@ -90,22 +90,47 @@ export const updateProjectField = async (req, res) => {
         url: uploadResponse.secure_url,
         public_id: uploadResponse.public_id,
       };
-    } else {
-      // Generic field update
-      if (!(field in project.toObject())) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid field name" });
-      }
-      project[field] = value;
+
+      await project.save();
+
+      return res.json({
+        success: true,
+        message: "Project updated successfully",
+        updatedProject: project,
+      });
     }
 
-    await project.save();
+    // For other fields, use findByIdAndUpdate
+    const allowedFields = [
+      "title",
+      "description",
+      "tags",
+      "liveLink",
+      "sourceCodeLink",
+    ];
+    if (!allowedFields.includes(field)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid field name" });
+    }
+
+    const updatedProject = await Project.findOneAndUpdate(
+      { _id: projectId, userId: req.user._id },
+      { [field]: value },
+      { new: true }
+    );
+
+    if (!updatedProject) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found or not authorized",
+      });
+    }
 
     res.json({
       success: true,
       message: "Project updated successfully",
-      updatedProject: project,
+      updatedProject,
     });
   } catch (error) {
     console.error("Error in updating project:", error.message);
