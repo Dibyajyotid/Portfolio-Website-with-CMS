@@ -16,7 +16,7 @@ const PORT = 5000;
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: true,
     credentials: true,
   })
 );
