@@ -91,7 +91,7 @@ export default function About() {
             className="relative aspect-square overflow-hidden rounded-2xl"
           >
             <Image
-              src={user.profilePicture || "/profile-placeholder.png"}
+              src={user.profilePicture.url || "/profile-placeholder.png"}
               alt="Profile"
               width={600}
               height={600}
@@ -113,24 +113,32 @@ export default function About() {
 
             <div className="grid grid-cols-2 gap-4">
               <Card>
-                <CardContent className="p-4 text-center">
-                  <h4 className="text-4xl font-bold text-primary">
-                    {user.experience}
+                <CardContent className="p-4">
+                  <h4 className="text-2xl font-bold text-center text-primary mb-4">
+                    Experiences
                   </h4>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Years Experience
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <h4 className="text-4xl font-bold text-primary">
-                    {projects?.length || 0}
-                  </h4>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Projects Completed
-                  </p>
+                  <div className="space-y-3">
+                    {user.experience && user.experience.length > 0 ? (
+                      user.experience.map((exp) => (
+                        <div
+                          key={exp._id}
+                          className="border rounded-lg p-3 bg-muted/50 dark:bg-muted/20"
+                        >
+                          <h5 className="font-semibold">{exp.title}</h5>
+                          <p className="text-sm text-muted-foreground">
+                            {exp.organization}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {exp.startDate} - {exp.endDate || "Present"}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-muted-foreground text-center">
+                        No experiences added.
+                      </p>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>

@@ -13,7 +13,7 @@ import {
 const router = express.Router();
 
 // Get user profile (no authentication needed if single-user portfolio)
-router.get("/", getUserProfile);
+router.get("/profile", getUserProfile);
 
 router.patch("/update/profilePicture", protectRoute, updateProfilePicture);
 

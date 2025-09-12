@@ -31,7 +31,7 @@ export default function ProjectsTab() {
   const startEditing = (project: Project) => {
     setEditingProject({ ...project });
     setIsEditingId(project._id);
-    setCoverPreview(project.coverImage || null); // show existing image
+    setCoverPreview(project.coverImage?.url || null);
   };
 
   // Cancel editing
@@ -50,7 +50,6 @@ export default function ProjectsTab() {
     for (const key of Object.keys(editingProject) as (keyof Project)[]) {
       let value: string | number | string[] = editingProject[key] as any;
 
-      // Convert file to Base64 for coverImage
       if (key === "coverImage" && coverFile) {
         value = await fileToBase64(coverFile);
       }
@@ -65,10 +64,13 @@ export default function ProjectsTab() {
   const handleAddProject = async () => {
     if (!newProjectData.title || !newProjectData.description) return;
 
-    // Convert cover file to Base64 if exists
-    let coverBase64 = coverPreview || undefined;
+    const coverBase64 = coverPreview || undefined;
 
-    await addProject({ ...newProjectData, coverImage: coverBase64 } as Project);
+    await addProject({
+      ...newProjectData,
+      coverImage: coverBase64,
+    } as unknown as Project);
+
     setNewProjectData({});
     setCoverFile(null);
     setCoverPreview(null);
@@ -95,7 +97,7 @@ export default function ProjectsTab() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
-      className="max-w-4xl mx-auto space-y-6"
+      className="max-w-8xl mx-auto space-y-6 px-4"
     >
       <Card className="p-6 md:p-8 bg-card/80 border border-border/50 rounded-2xl">
         <div className="flex justify-between items-center mb-6">
@@ -133,6 +135,18 @@ export default function ProjectsTab() {
                   setNewProjectData({
                     ...newProjectData,
                     description: e.target.value,
+                  })
+                }
+                className="border rounded px-2 py-1 w-full"
+              />
+              <input
+                type="text"
+                placeholder="Tags (comma separated)"
+                value={newProjectData.tags?.join(", ") || ""}
+                onChange={(e) =>
+                  setNewProjectData({
+                    ...newProjectData,
+                    tags: e.target.value.split(",").map((t) => t.trim()),
                   })
                 }
                 className="border rounded px-2 py-1 w-full"
@@ -190,13 +204,26 @@ export default function ProjectsTab() {
                 <Button size="sm" variant="outline" onClick={cancelEditing}>
                   Cancel
                 </Button>
+                {isEditingId === "new" && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      if (newProjectData._id) deleteProject(newProjectData._id);
+                      cancelEditing();
+                    }}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
         )}
 
+        {/* Projects List */}
         {projects?.length ? (
-          <div className="grid sm:grid-cols-2 gap-6">
+          <div className="grid sm:grid-cols-2 gap-8">
             {projects.map((project, index) => (
               <motion.div
                 key={project._id || index}
@@ -226,6 +253,20 @@ export default function ProjectsTab() {
                             setEditingProject({
                               ...editingProject!,
                               description: e.target.value,
+                            })
+                          }
+                          className="border rounded px-2 py-1 w-full"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Tags (comma separated)"
+                          value={editingProject?.tags?.join(", ") || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject!,
+                              tags: e.target.value
+                                .split(",")
+                                .map((t) => t.trim()),
                             })
                           }
                           className="border rounded px-2 py-1 w-full"
@@ -291,7 +332,10 @@ export default function ProjectsTab() {
                             size="sm"
                             variant="destructive"
                             className="ml-auto"
-                            onClick={() => deleteProject(project._id!)}
+                            onClick={() => {
+                              deleteProject(project._id!);
+                              cancelEditing();
+                            }}
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
@@ -301,7 +345,7 @@ export default function ProjectsTab() {
                       <>
                         {project.coverImage && (
                           <img
-                            src={project.coverImage}
+                            src={project.coverImage.url}
                             alt={project.title}
                             className="w-full max-h-48 object-contain rounded-md my-2 border"
                           />
@@ -313,6 +357,10 @@ export default function ProjectsTab() {
                           <Edit3
                             className="h-4 w-4 cursor-pointer ml-auto"
                             onClick={() => startEditing(project)}
+                          />
+                          <Trash2
+                            className="h-4 w-4 cursor-pointer text-red-500"
+                            onClick={() => deleteProject(project._id!)}
                           />
                         </div>
                         <p className="text-sm text-muted-foreground">

@@ -169,3 +169,20 @@ export const likeBlog = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
+
+// get a blog
+export const getBlogById = async (req, res) => {
+  const { blogId } = req.params;
+  try {
+    const blog = await Blog.findById(blogId);
+    if (!blog) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Blog not found" });
+    }
+    res.json({ success: true, blog });
+  } catch (error) {
+    console.error("Error in fetching blog:", error.message);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};

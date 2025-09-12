@@ -6,6 +6,8 @@ export type Skill = {
   _id: string;
 };
 
+export type NewSkill = Omit<Skill, "_id">;
+
 export type Experience = {
   _id: string;
   type: "internship" | "full-time-job";
@@ -65,7 +67,7 @@ export type UserContextType = {
   deleteExperience: (expId: string) => Promise<void>;
 
   // Skills management functions
-  addSkill: (skillData: Partial<Skill>) => Promise<boolean>;
+  addSkill: (skillData: NewSkill) => Promise<boolean>;
   deleteSkill: (skillId: string) => Promise<void>;
 
   // Project management functions
@@ -78,7 +80,7 @@ export type UserContextType = {
   deleteProject: (projectId: string) => Promise<void>;
 
   // Blog management functions
-  addBlog: (blogData: Partial<Blog>) => Promise<boolean>;
+  addBlog: (blogData: NewBlog) => Promise<boolean>;
   updateBlogField: <K extends keyof Blog>(
     blogId: string,
     field: K,
@@ -125,4 +127,11 @@ export type Blog = {
   createdAt: string;
   updatedAt: string;
   __v: number;
+};
+
+export type NewBlog = {
+  title: string;
+  content: string;
+  coverImage: string; // base64 string to upload
+  tags?: string[];
 };

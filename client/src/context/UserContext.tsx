@@ -7,6 +7,8 @@ import {
   Blog,
   Experience,
   Skill,
+  NewSkill,
+  NewBlog,
 } from "@/types/user";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
@@ -194,7 +196,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
   //Blogs management functions
   //add a new blog
-  const addBlog = async (blog: Partial<Blog>): Promise<boolean> => {
+  const addBlog = async (blog: NewBlog): Promise<boolean> => {
     if (!token) return false;
     try {
       const res = await fetch(`http://localhost:5000/api/blogs`, {
@@ -281,7 +283,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       });
       const data = await res.json();
       if (data.success && user) {
-        setUser({ ...user, experience: data.updatedUser.experience });
+        setUser({ ...user, experience: data.user.experience });
         return true;
       }
     } catch (error) {
@@ -303,7 +305,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       );
       const data = await res.json();
       if (data.success && user) {
-        setUser({ ...user, experience: data.updatedUser.experience });
+        setUser({ ...user, experience: data.user.experience });
       }
     } catch (error) {
       console.error("Delete experience failed:", error);
@@ -312,7 +314,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
   //skills management functions
   //add skill
-  const addSkill = async (skill: Partial<Skill>): Promise<boolean> => {
+  const addSkill = async (skillData: NewSkill): Promise<boolean> => {
     if (!token) return false;
     try {
       const res = await fetch(`http://localhost:5000/api/user/skills`, {
@@ -321,11 +323,11 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(skill),
+        body: JSON.stringify(skillData),
       });
       const data = await res.json();
       if (data.success && user) {
-        setUser({ ...user, skills: data.updatedUser.skills });
+        setUser({ ...user, skills: data.user.skills });
         return true;
       }
     } catch (error) {
@@ -347,7 +349,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       );
       const data = await res.json();
       if (data.success && user) {
-        setUser({ ...user, skills: data.updatedUser.skills });
+        setUser({ ...user, skills: data.user.skills });
       }
     } catch (error) {
       console.error("Delete skill failed:", error);

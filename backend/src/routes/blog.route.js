@@ -5,6 +5,7 @@ import {
   deleteBlog,
   incrementViews,
   likeBlog,
+  getBlogById,
 } from "../controllers/blog.controller.js";
 import { protectRoute } from "../middlewares/auth.middleware.js";
 
@@ -21,6 +22,9 @@ router.put("/update/:blogId/:field", protectRoute, updateBlogField);
 
 // 🔹 Like a blog (protected)
 router.put("/like/:blogId", protectRoute, likeBlog);
+
+// // 🔹 get a blog
+router.get("/:blogId", getBlogById);
 
 // 🔹 Delete a blog (protected)
 router.delete("/:blogId", protectRoute, deleteBlog);
