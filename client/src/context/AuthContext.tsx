@@ -17,86 +17,76 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
 
-  // 🔹 Check if user is already logged in (e.g., session or JWT cookie)
-  const checkAuth = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setAuthUser(null);
-        setAuthLoading(false);
-        return;
-      }
+  // 🔹 Load user from localStorage on first render (client-side only)
+  useEffect(() => {
+    const savedUser = localStorage.getItem("authUser");
+    if (savedUser) setAuthUser(JSON.parse(savedUser));
+    setAuthLoading(false);
+  }, []);
 
+  // 🔹 Check auth from backend (refresh user)
+  const checkAuth = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setAuthUser(null);
+      return;
+    }
+
+    try {
       const res = await fetch(
         "http://localhost:5000/api/user/auth/check-auth",
         {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         }
       );
 
       const data = await res.json();
-      if (data.success) {
-        setAuthUser(data.user);
+      if (data._id) {
+        setAuthUser(data); // backend returns user object
+        localStorage.setItem("authUser", JSON.stringify(data));
       } else {
         setAuthUser(null);
+        localStorage.removeItem("authUser");
+        localStorage.removeItem("token");
       }
-    } catch (error) {
-      console.error("Auth check failed:", error);
+    } catch (err) {
+      console.error(err);
       setAuthUser(null);
+      localStorage.removeItem("authUser");
       localStorage.removeItem("token");
-    } finally {
-      setAuthLoading(false);
     }
   };
 
-  // 🔹 Login function
+  // 🔹 Login
   const login = async (email: string, password: string) => {
     try {
       const res = await fetch("http://localhost:5000/api/user/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
-        credentials: "include",
       });
 
       const data = await res.json();
-      if (data.success) {
+      if (data.success && data.user) {
         setAuthUser(data.user);
+        localStorage.setItem("authUser", JSON.stringify(data.user));
         localStorage.setItem("token", data.token);
-        setAuthLoading(false);
       } else {
         throw new Error(data.message || "Login failed");
       }
-    } catch (error) {
-      console.error("Login error:", error);
-      throw error;
-    } finally {
-      setAuthLoading(false);
+    } catch (err) {
+      console.error(err);
+      throw err;
     }
   };
 
-  // 🔹 Logout function
-  const logout = async () => {
-    try {
-      await fetch("http://localhost:5000/api/user/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-
-      localStorage.removeItem("token");
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      setAuthUser(null);
-    }
+  // 🔹 Logout
+  const logout = () => {
+    setAuthUser(null);
+    localStorage.removeItem("authUser");
+    localStorage.removeItem("token");
   };
-
-  useEffect(() => {
-    checkAuth();
-  }, []);
 
   return (
     <AuthContext.Provider
@@ -109,8 +99,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 };

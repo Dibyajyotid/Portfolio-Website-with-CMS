@@ -6,65 +6,10 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Github } from "lucide-react";
+import { useUser } from "@/context/UserContext";
 
 export default function Projects() {
-  const projects = [
-    {
-      title: "Real-Time Chat Application",
-      description:
-        "A real-time chat application built with React, Node.js, and Socket.io, allowing users to send and receive messages instantly.",
-      image: "/realTimeChatApp/1.png",
-      tags: [
-        "React.js",
-        "Tailwind CSS",
-        "Express.js",
-        "MongoDB",
-        "Socket.io",
-        "Node.js",
-      ],
-      liveUrl: "https://real-time-chat-app-project.onrender.com",
-      githubUrl:
-        "https://github.com/Dibyajyotid/Real-time-chat-app-project.git",
-    },
-    {
-      title: "StayFinder",
-      description:
-        "The goal was to create an Airbnb-style platform where users can list and book properties with features like authentication, bookings, image uploads, and more.",
-      image: "/stayFinder/homepage.png",
-      tags: [
-        "React",
-        "Node.js",
-        "MongoDB",
-        "Typescript",
-        "Tailwind CSS",
-        "Express.js",
-        "Cloudinary",
-        "Stripe",
-        "Shadcn UI",
-        "REST API",
-      ],
-      liveUrl: "https://stay-finder-client-one.vercel.app/",
-      githubUrl: "https://github.com/Dibyajyotid/StayFinder.git",
-    },
-    {
-      title: "Portfolio Website",
-      description:
-        "A modern portfolio website showcasing projects and skills with a clean, responsive design.",
-      image: "/portifolio/portifolio.png",
-      tags: ["Next.js", "Tailwind CSS", "Framer Motion"],
-      liveUrl: "https://portifolio-five-theta-37.vercel.app/",
-      githubUrl: "https://github.com/Dibyajyotid/my_portifolio.git",
-    },
-    {
-      title: "IoT Dashboard",
-      description:
-        "A real-time IoT monitoring dashboard that displays sensor data including temperature, humidity, pressure, CO2 levels, and motion detection. Features interactive charts, alert notifications, and a responsive design with dark mode support.",
-      image: "/IotDashboard/1.png",
-      tags: ["HTML", "CSS", "Node.Js", "Javascript"],
-      liveUrl: "https://iotdashboard-cpea.onrender.com",
-      githubUrl: "https://github.com/Dibyajyotid/IOTDashboard.git",
-    },
-  ];
+  const { projects } = useUser();
 
   return (
     <section
@@ -101,7 +46,7 @@ export default function Projects() {
               <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg">
                 <div className="relative aspect-video overflow-hidden">
                   <Image
-                    src={project.image || "/placeholder.svg"}
+                    src={project.coverImage.url || "/placeholder.svg"}
                     alt={project.title}
                     width={800}
                     height={500}
@@ -126,7 +71,7 @@ export default function Projects() {
                   <div className="flex gap-4">
                     <Button asChild variant="outline" size="sm">
                       <Link
-                        href={project.githubUrl}
+                        href={project.sourceCodeLink}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -136,7 +81,7 @@ export default function Projects() {
                     </Button>
                     <Button asChild size="sm">
                       <Link
-                        href={project.liveUrl}
+                        href={project.liveLink}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

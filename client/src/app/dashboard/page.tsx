@@ -5,8 +5,28 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProfileTab from "@/components/dashboard/ProfileTab";
 import ProjectsTab from "@/components/dashboard/ProjectsTab";
 import BlogsTab from "@/components/dashboard/BlogsTab";
+import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function DashboardPage() {
+  const { authUser, authLoading, checkAuth } = useAuth(); // include authLoading
+  const router = useRouter();
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading && !authUser) {
+      router.replace("/login"); // redirect if not logged in
+    }
+  }, [authUser, authLoading]);
+
+  // Return null while redirecting
+  if (!authUser || authLoading)
+    return <p className="text-center mt-20">Loading...</p>;
+
   return (
     <section className="relative bg-muted/50 py-16 dark:bg-muted/10 md:py-24">
       <div className="container mx-auto px-4">

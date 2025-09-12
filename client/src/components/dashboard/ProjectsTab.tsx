@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/context/UserContext";
-import { Edit3, Plus, Trash2 } from "lucide-react";
+import { Edit3, Plus, Trash2, ExternalLink, Github } from "lucide-react";
 import { Badge } from "../ui/badge";
 import React, { useState } from "react";
 import { Project } from "@/types/user";
@@ -204,18 +204,6 @@ export default function ProjectsTab() {
                 <Button size="sm" variant="outline" onClick={cancelEditing}>
                   Cancel
                 </Button>
-                {isEditingId === "new" && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => {
-                      if (newProjectData._id) deleteProject(newProjectData._id);
-                      cancelEditing();
-                    }}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                )}
               </div>
             </CardContent>
           </Card>
@@ -235,6 +223,7 @@ export default function ProjectsTab() {
                   <CardContent className="space-y-2">
                     {isEditingId === project._id ? (
                       <>
+                        {/* Edit Form */}
                         <input
                           type="text"
                           value={editingProject?.title || ""}
@@ -375,6 +364,29 @@ export default function ProjectsTab() {
                             ))}
                           </div>
                         )}
+                        {/* Links */}
+                        <div className="flex gap-4 mt-2">
+                          {project.liveLink && (
+                            <a
+                              href={project.liveLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-blue-500 hover:underline"
+                            >
+                              <ExternalLink className="h-4 w-4" /> Live
+                            </a>
+                          )}
+                          {project.sourceCodeLink && (
+                            <a
+                              href={project.sourceCodeLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-gray-700 hover:underline"
+                            >
+                              <Github className="h-4 w-4" /> Code
+                            </a>
+                          )}
+                        </div>
                       </>
                     )}
                   </CardContent>
