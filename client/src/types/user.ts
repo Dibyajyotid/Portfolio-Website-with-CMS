@@ -44,14 +44,14 @@ export type User = {
 export type UserResponse = {
   success: boolean;
   user: User;
-  projects: any[];
-  blogs: any[];
+  projects: Project[];
+  blogs: Blog[];
 };
 
 export type UserContextType = {
   user: User | null;
   projects: Project[];
-  blogs: any[];
+  blogs: Blog[];
   loading: boolean;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
 

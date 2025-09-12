@@ -44,21 +44,41 @@ export default function ProjectsTab() {
   };
 
   // Save updates
+  // const saveProject = async () => {
+  //   if (!editingProject) return;
+
+  //   for (const key of Object.keys(editingProject) as (keyof Project)[]) {
+  //     let value: string | number | string[] = editingProject[key] as any;
+
+  //     if (key === "coverImage" && coverFile) {
+  //       value = await fileToBase64(coverFile);
+  //     }
+
+  //     await updateProjectField(editingProject._id!, key, value);
+  //   }
+
+  //   cancelEditing();
+  // };
   const saveProject = async () => {
-    if (!editingProject) return;
+  if (!editingProject) return;
 
-    for (const key of Object.keys(editingProject) as (keyof Project)[]) {
-      let value: string | number | string[] = editingProject[key] as any;
-
-      if (key === "coverImage" && coverFile) {
-        value = await fileToBase64(coverFile);
-      }
-
-      await updateProjectField(editingProject._id!, key, value);
+  for (const key of Object.keys(editingProject) as (keyof Project)[]) {
+    const rawValue = editingProject[key];
+    
+    if (key === "coverImage" && coverFile) {
+      const base64Value = await fileToBase64(coverFile);
+      await updateProjectField(editingProject._id!, key, {
+        url: base64Value,
+        public_id: editingProject.coverImage?.public_id || "",
+      });
+    } else if (typeof rawValue === 'string' || typeof rawValue === 'number' || Array.isArray(rawValue)) {
+      await updateProjectField(editingProject._id!, key, rawValue);
     }
+    // Skip other types that shouldn't be sent to updateProjectField
+  }
 
-    cancelEditing();
-  };
+  cancelEditing();
+};
 
   // Add new project
   const handleAddProject = async () => {

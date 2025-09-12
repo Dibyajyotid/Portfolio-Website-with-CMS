@@ -34,8 +34,12 @@ export default function LoginPage() {
     try {
       await login(email, password);
       router.replace("/dashboard"); // ✅ redirect after login success
-    } catch (err: any) {
-      setError(err.message || "Login failed");
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Login failed");
+      }
     }
   };
 
