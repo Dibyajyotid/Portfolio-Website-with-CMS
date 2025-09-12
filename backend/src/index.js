@@ -14,9 +14,15 @@ dotenv.config();
 const app = express();
 const PORT = 5000;
 
+const allowedOrigins = [
+  "https://portfolio-website-with-cms.vercel.app",
+  "http://localhost:3000", // Next.js dev server
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: true,
+    origin: allowedOrigins,
     credentials: true,
   })
 );
