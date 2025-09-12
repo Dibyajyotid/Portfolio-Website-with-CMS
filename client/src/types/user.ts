@@ -32,7 +32,7 @@ export type UserResponse = {
 
 export type UserContextType = {
   user: User | null;
-  projects: any[];
+  projects: Project[];
   blogs: any[];
   loading: boolean;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -41,6 +41,15 @@ export type UserContextType = {
     value: User[K]
   ) => Promise<boolean>;
   updateAvatar: (avatarData: string) => Promise<boolean>;
+
+  // Project management functions
+  addProject: (projectData: Partial<Project>) => Promise<boolean>;
+  updateProjectField: <K extends keyof Project>(
+    projectId: string,
+    field: K,
+    value: Project[K]
+  ) => Promise<boolean>;
+  deleteProject: (projectId: string) => Promise<void>;
 };
 
 export type EditableFields = Pick<
@@ -61,4 +70,3 @@ export type Project = {
   updatedAt: string;
   __v: number;
 };
-

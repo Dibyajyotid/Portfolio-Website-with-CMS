@@ -4,7 +4,10 @@ const blogSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
     content: { type: String, required: true },
-    coverImage: { type: String, default: "" },
+    coverImage: {
+      url: { type: String, default: "" },
+      public_id: { type: String, default: "" },
+    },
     tags: { type: [String], default: [] },
 
     author: {

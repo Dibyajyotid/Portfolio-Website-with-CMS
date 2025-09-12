@@ -1,6 +1,7 @@
 import Blog from "../models/blog.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
+import cloudinary from "../lib/cloudinary.js";
 
 // get user profile
 export const getUserProfile = async (req, res) => {

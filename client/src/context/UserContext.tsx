@@ -1,6 +1,6 @@
 "use client";
 
-import { UserContextType, User } from "@/types/user";
+import { UserContextType, User, Project } from "@/types/user";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
 
@@ -42,6 +42,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     fetchUserData();
   }, [authLoading]);
 
+  //user Profile management functions
   // Function to update user field
   const updateUserField = async <K extends keyof User>(
     field: K,
@@ -95,6 +96,90 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     return false;
   };
 
+  //Project management functions
+  //update a single project fields
+  const updateProjectField = async <K extends keyof Project>(
+    projectId: string,
+    field: K,
+    value: Project[K] | string | number | string[]
+  ): Promise<boolean> => {
+    if (!token) return false;
+
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/projects/update/${projectId}/${field}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ [field]: value }),
+        }
+      );
+
+      const data = await res.json();
+      if (data.success) {
+        setProjects((prev) =>
+          prev.map((p) => (p._id === projectId ? data.updatedProject : p))
+        );
+        return true;
+      }
+    } catch (error) {
+      console.error("Update project failed:", error);
+    }
+
+    return false;
+  };
+
+  //add a new project
+  const addProject = async (project: Partial<Project>): Promise<boolean> => {
+    if (!token) return false;
+
+    try {
+      const res = await fetch(`http://localhost:5000/api/projects`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(project),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setProjects((prev) => [...prev, data.project]);
+        return true;
+      }
+    } catch (error) {
+      console.error("Add project failed:", error);
+    }
+
+    return false;
+  };
+
+  // Delete a project
+  const deleteProject = async (projectId: string): Promise<void> => {
+    if (!token) return;
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/projects/${projectId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      const data = await res.json();
+      if (data.success) {
+        setProjects((prev) => prev.filter((p) => p._id !== projectId));
+      }
+    } catch (error) {
+      console.error("Delete project failed:", error);
+    }
+  };
+
   return (
     <UserContext.Provider
       value={{
@@ -105,6 +190,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         loading,
         updateUserField,
         updateAvatar,
+        updateProjectField,
+        addProject,
+        deleteProject,
       }}
     >
       {children}

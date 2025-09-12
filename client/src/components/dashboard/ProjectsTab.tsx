@@ -3,39 +3,341 @@
 import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/context/UserContext";
+import { Edit3, Plus, Trash2 } from "lucide-react";
+import { Badge } from "../ui/badge";
+import React, { useState } from "react";
+import { Project } from "@/types/user";
+
+// Helper to convert File to Base64
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+  });
+};
 
 export default function ProjectsTab() {
-  const projects = [
-    { id: 1, title: "Portfolio Website", desc: "Next.js + Tailwind" },
-    { id: 2, title: "E-commerce Store", desc: "React + Stripe" },
-  ];
+  const { projects, addProject, deleteProject, updateProjectField } = useUser();
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [isEditingId, setIsEditingId] = useState<string | null>(null);
+  const [newProjectData, setNewProjectData] = useState<Partial<Project>>({});
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+
+  // Start editing a project
+  const startEditing = (project: Project) => {
+    setEditingProject({ ...project });
+    setIsEditingId(project._id);
+    setCoverPreview(project.coverImage || null); // show existing image
+  };
+
+  // Cancel editing
+  const cancelEditing = () => {
+    setEditingProject(null);
+    setIsEditingId(null);
+    setNewProjectData({});
+    setCoverFile(null);
+    setCoverPreview(null);
+  };
+
+  // Save updates
+  const saveProject = async () => {
+    if (!editingProject) return;
+
+    for (const key of Object.keys(editingProject) as (keyof Project)[]) {
+      let value: string | number | string[] = editingProject[key] as any;
+
+      // Convert file to Base64 for coverImage
+      if (key === "coverImage" && coverFile) {
+        value = await fileToBase64(coverFile);
+      }
+
+      await updateProjectField(editingProject._id!, key, value);
+    }
+
+    cancelEditing();
+  };
+
+  // Add new project
+  const handleAddProject = async () => {
+    if (!newProjectData.title || !newProjectData.description) return;
+
+    // Convert cover file to Base64 if exists
+    let coverBase64 = coverPreview || undefined;
+
+    await addProject({ ...newProjectData, coverImage: coverBase64 } as Project);
+    setNewProjectData({});
+    setCoverFile(null);
+    setCoverPreview(null);
+    setIsEditingId(null);
+  };
+
+  // Handle cover file selection
+  const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files?.[0]) {
+      const file = e.target.files[0];
+      setCoverFile(file);
+      const reader = new FileReader();
+      reader.onload = () => setCoverPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setCoverFile(null);
+      setCoverPreview(null);
+    }
+  };
 
   return (
     <motion.div
       key="projects"
-      initial={{ x: 50, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: -50, opacity: 0 }}
-      transition={{ duration: 0.4 }}
-      className="grid gap-6 sm:grid-cols-2"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="max-w-4xl mx-auto space-y-6"
     >
-      {projects.map((project) => (
-        <Card key={project.id} className="p-6">
-          <CardContent>
-            <h3 className="text-lg font-semibold">{project.title}</h3>
-            <p className="text-sm text-muted-foreground mt-2">{project.desc}</p>
-            <div className="flex space-x-2 mt-4">
-              <Button size="sm" variant="outline">
-                Edit
-              </Button>
-              <Button size="sm" variant="destructive">
-                Delete
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-      <Button className="mt-4 w-full sm:col-span-2">+ Add Project</Button>
+      <Card className="p-6 md:p-8 bg-card/80 border border-border/50 rounded-2xl">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold">Projects</h2>
+          <Button
+            size="sm"
+            onClick={() => setIsEditingId("new")}
+            className="flex items-center gap-1"
+          >
+            <Plus className="h-4 w-4" /> Add Project
+          </Button>
+        </div>
+
+        {/* Add New Project Form */}
+        {isEditingId === "new" && (
+          <Card className="p-4 mb-4 shadow-md">
+            <CardContent className="space-y-2">
+              <input
+                type="text"
+                placeholder="Title"
+                value={newProjectData.title || ""}
+                onChange={(e) =>
+                  setNewProjectData({
+                    ...newProjectData,
+                    title: e.target.value,
+                  })
+                }
+                className="border rounded px-2 py-1 w-full"
+              />
+              <textarea
+                rows={3}
+                placeholder="Description"
+                value={newProjectData.description || ""}
+                onChange={(e) =>
+                  setNewProjectData({
+                    ...newProjectData,
+                    description: e.target.value,
+                  })
+                }
+                className="border rounded px-2 py-1 w-full"
+              />
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="coverImage"
+                  className="cursor-pointer rounded-md border border-border/50 bg-muted px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/80 flex items-center justify-center gap-2"
+                >
+                  Upload Cover Image
+                </label>
+                <input
+                  id="coverImage"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCoverChange}
+                  className="hidden"
+                />
+                {coverPreview && (
+                  <img
+                    src={coverPreview}
+                    alt="Cover Preview"
+                    className="w-full max-h-48 object-contain rounded-md my-2 border"
+                  />
+                )}
+              </div>
+              <input
+                type="text"
+                placeholder="Live Link"
+                value={newProjectData.liveLink || ""}
+                onChange={(e) =>
+                  setNewProjectData({
+                    ...newProjectData,
+                    liveLink: e.target.value,
+                  })
+                }
+                className="border rounded px-2 py-1 w-full"
+              />
+              <input
+                type="text"
+                placeholder="Source Code Link"
+                value={newProjectData.sourceCodeLink || ""}
+                onChange={(e) =>
+                  setNewProjectData({
+                    ...newProjectData,
+                    sourceCodeLink: e.target.value,
+                  })
+                }
+                className="border rounded px-2 py-1 w-full"
+              />
+              <div className="flex gap-2 pt-2">
+                <Button size="sm" onClick={handleAddProject}>
+                  Add
+                </Button>
+                <Button size="sm" variant="outline" onClick={cancelEditing}>
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {projects?.length ? (
+          <div className="grid sm:grid-cols-2 gap-6">
+            {projects.map((project, index) => (
+              <motion.div
+                key={project._id || index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card className="p-4 shadow-md">
+                  <CardContent className="space-y-2">
+                    {isEditingId === project._id ? (
+                      <>
+                        <input
+                          type="text"
+                          value={editingProject?.title || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject!,
+                              title: e.target.value,
+                            })
+                          }
+                          className="border rounded px-2 py-1 w-full"
+                        />
+                        <textarea
+                          rows={2}
+                          value={editingProject?.description || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject!,
+                              description: e.target.value,
+                            })
+                          }
+                          className="border rounded px-2 py-1 w-full"
+                        />
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`coverImage-${project._id}`}
+                            className="cursor-pointer rounded-md border border-border/50 bg-muted px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/80 flex items-center justify-center gap-2"
+                          >
+                            Upload Cover Image
+                          </label>
+                          <input
+                            id={`coverImage-${project._id}`}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleCoverChange}
+                            className="hidden"
+                          />
+                          {coverPreview && (
+                            <img
+                              src={coverPreview}
+                              alt="Cover Preview"
+                              className="w-full max-h-48 object-contain rounded-md my-2 border"
+                            />
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Live Link"
+                          value={editingProject?.liveLink || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject!,
+                              liveLink: e.target.value,
+                            })
+                          }
+                          className="border rounded px-2 py-1 w-full"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Source Code Link"
+                          value={editingProject?.sourceCodeLink || ""}
+                          onChange={(e) =>
+                            setEditingProject({
+                              ...editingProject!,
+                              sourceCodeLink: e.target.value,
+                            })
+                          }
+                          className="border rounded px-2 py-1 w-full"
+                        />
+                        <div className="flex gap-2 pt-2">
+                          <Button size="sm" onClick={saveProject}>
+                            Save
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={cancelEditing}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            className="ml-auto"
+                            onClick={() => deleteProject(project._id!)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {project.coverImage && (
+                          <img
+                            src={project.coverImage}
+                            alt={project.title}
+                            className="w-full max-h-48 object-contain rounded-md my-2 border"
+                          />
+                        )}
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-lg font-semibold">
+                            {project.title}
+                          </h3>
+                          <Edit3
+                            className="h-4 w-4 cursor-pointer ml-auto"
+                            onClick={() => startEditing(project)}
+                          />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {project.description}
+                        </p>
+                        {project.tags?.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {project.tags.map((tag, i) => (
+                              <Badge key={i} variant="secondary">
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">No projects added yet.</p>
+        )}
+      </Card>
     </motion.div>
   );
 }

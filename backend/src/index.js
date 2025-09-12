@@ -6,6 +6,8 @@ import bodyParser from "body-parser";
 import authRoutes from "./routes/auth.route.js";
 import myProfileRoutes from "./routes/user.route.js";
 import { connectDB } from "./lib/db.js";
+import projectRoutes from "./routes/project.route.js";
+import blogRoutes from "./routes/blog.route.js";
 
 dotenv.config();
 
@@ -26,6 +28,8 @@ app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
 
 app.use("/api/user", myProfileRoutes);
 app.use("/api/user/auth", authRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/blogs", blogRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
